@@ -1,0 +1,11 @@
+{
+  "title": "ICT equipment tracking log",
+  "group": 1,
+  "description": "Track borrowed and returned equipment for the Management Information Section.",
+  "icon": "pc",
+  "order": 110,
+  "keywords": {
+    "pattern": "\\bict\\b|equipment|laptop|borrow|gadget",
+    "flags": ""
+  }
+}

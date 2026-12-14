@@ -1,0 +1,11 @@
+{
+  "title": "Client Satisfaction Form",
+  "group": 2,
+  "description": "Feedback from clients on a recently concluded NRCP transaction.",
+  "icon": "chat",
+  "order": 120,
+  "keywords": {
+    "pattern": "customer|client|satisf|complain|feedback",
+    "flags": ""
+  }
+}
