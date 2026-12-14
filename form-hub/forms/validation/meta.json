@@ -1,0 +1,11 @@
+{
+  "title": "Validation Slip Form",
+  "group": 1,
+  "description": "Validation slip for noon break or missing time entries, with a PDF that matches the NRCP Word form.",
+  "icon": "log",
+  "order": 90,
+  "keywords": {
+    "pattern": "validation|slip|noon|missing entr|dtr|time in|time out",
+    "flags": ""
+  }
+}

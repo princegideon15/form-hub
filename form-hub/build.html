@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Form Hub builder</title>
+<style>
+:root{--bg:#f8f9fa;--sf:#fff;--tx:#202124;--mu:#5f6368;--bd:#dadce0;--ac:#1a73e8;--onac:#fff;--tint:#e8f0fe;--err:#d93025;--ok:#188038;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0a1228;--sf:#101a38;--tx:#e8eaed;--mu:#a9b4d0;--bd:#2a3b6b;--ac:#8ab4f8;--onac:#08204d;--tint:#1b2c5c;--err:#f28b82;--ok:#81c995;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 "Google Sans",Roboto,Arial,sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:1.6rem;margin:0 0 4px}p{margin:0 0 16px;color:var(--mu)}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:20px;margin-bottom:16px}
+ol{margin:0;padding-left:20px}li{margin:6px 0}
+.pick{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+button,label.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:22px;border:1px solid var(--bd);background:transparent;color:var(--ac);font-weight:500;font-size:15px;font-family:inherit;cursor:pointer}
+button.pri{background:var(--ac);color:var(--onac);border-color:var(--ac)}button:disabled{opacity:.45;cursor:not-allowed}
+button:hover:not(:disabled),label.btn:hover{background:var(--tint)}button.pri:hover:not(:disabled){filter:brightness(1.08);background:var(--ac)}
+:focus-within>input:focus-visible,button:focus-visible,label.btn:focus-within{outline:2px solid var(--ac);outline-offset:2px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--bd)}th{color:var(--mu);font-weight:700}
+.msg{padding:12px 14px;border-radius:10px;margin-top:12px;font-weight:500}.err{background:color-mix(in srgb,var(--err) 14%,transparent);color:var(--err)}.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<main>
+ <h1>Form Hub builder</h1>
+ <p>Builds the finished <b>form-hub.html</b> from your project folder. Nothing is uploaded; everything runs in this page.</p>
+ <section class="card">
+  <ol>
+   <li>Click <b>Choose project folder</b> and pick the <code>form-hub</code> folder (the one that contains <code>shell</code> and <code>forms</code>).</li>
+   <li>Check the list of forms below.</li>
+   <li>Click <b>Download form-hub.html</b>, then upload that file to Claude to publish it.</li>
+  </ol>
+ </section>
+ <section class="card">
+  <div class="pick">
+   <label class="btn" id="pickl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Choose project folder<input type="file" id="dir" webkitdirectory multiple></label>
+   <button class="pri" id="dl" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>Download form-hub.html</button>
+  </div>
+  <div id="out" role="status" aria-live="polite"></div>
+ </section>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const enc=s=>s.split("<!--").join("<!%%--").split("</script").join("</scr%%ipt").split("<script").join("<scr%%ipt");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let result=null;
+const text=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsText(f,"utf-8")});
+function show(html,cls){$("out").innerHTML=html?`<div class="msg ${cls||""}">${html}</div>`:""}
+async function build(files){
+ const by={};let shellF=null;const forms={};
+ for(const f of files){const p=(f.webkitRelativePath||f.name).replace(/\\/g,"/");
+  if(/(^|\/)dist\//.test(p))continue;
+  let m;if(/(^|\/)shell\/index\.html$/.test(p))shellF=f;
+  else if((m=p.match(/(^|\/)forms\/([^/]+)\/(index\.html|meta\.json)$/)))(forms[m[2]]=forms[m[2]]||{})[m[3]]=f}
+ if(!shellF)throw new Error("Could not find shell/index.html. Choose the form-hub folder itself.");
+ const shell=await text(shellF);
+ for(const mk of ["<!--FORMDATA-->","/*__FORMS__*/","/*__KW__*/"])if(shell.split(mk).length!==2)throw new Error("shell/index.html must contain "+mk+" exactly once.");
+ const iStart=shell.indexOf("const I={"),icons=new Set([...shell.slice(iStart).matchAll(/^\s*(\w+):'</gm)].map(m=>m[1]));
+ const gm=shell.match(/const GROUPS=\[([\s\S]*?)\n\];/),groups=gm?[...gm[1].matchAll(/^\s*\['/gm)].length:3;
+ const list=[];
+ for(const id of Object.keys(forms).sort()){const o=forms[id];
+  if(!o["index.html"]||!o["meta.json"])throw new Error(id+": needs both index.html and meta.json.");
+  if(!/^[a-z0-9]+$/.test(id))throw new Error("Folder name '"+id+"' must be lowercase letters and digits only.");
+  let meta;try{meta=JSON.parse(await text(o["meta.json"]))}catch(e){throw new Error(id+"/meta.json is not valid JSON: "+e.message)}
+  for(const k of ["title","group","description","icon","order"])if(!(k in meta))throw new Error(id+"/meta.json is missing '"+k+"'.");
+  if(!icons.has(meta.icon))throw new Error(id+": icon '"+meta.icon+"' doesn't exist. Available: "+[...icons].sort().join(", "));
+  if(!(meta.group>=0&&meta.group<groups))throw new Error(id+": group must be 0 to "+(groups-1)+".");
+  list.push({id,meta,html:await text(o["index.html"])})}
+ if(!list.length)throw new Error("No forms found in the forms folder.");
+ list.sort((a,b)=>a.meta.order-b.meta.order||(a.id<b.id?-1:1));
+ const js=JSON.stringify;
+ const formsJs="const FORMS=[\n"+list.map(({id,meta:m})=>` {id:${js(id)},g:${m.group},t:${js(m.title)},d:${js(m.description)},i:${js(m.icon)}}`).join(",\n")+"\n];";
+ const kwJs="const KW=["+list.filter(x=>x.meta.keywords).map(({id,meta:m})=>`[${js(id)},/${m.keywords.pattern}/${m.keywords.flags||""}]`).join(",")+"];";
+ const blocks=list.map(({id,html})=>`<script type="text/plain" data-form="${id}">${enc(html)}<\/script>`).join("\n")+"\n";
+ const out=shell.split("<!--FORMDATA-->").join(blocks).split("/*__FORMS__*/").join(formsJs).split("/*__KW__*/").join(kwJs);
+ return{out,list}}
+$("dir").addEventListener("change",async e=>{
+ result=null;$("dl").disabled=true;show("Building…");
+ try{const r=await build([...e.target.files]);result=r.out;
+  const mb=(new Blob([r.out]).size/1e6).toFixed(2);
+  let h=`<b>Ready.</b> ${r.list.length} forms, ${mb} MB.`+(mb>15?" Warning: close to the 16 MB limit.":"")+`<table><thead><tr><th>Order</th><th>Folder</th><th>Title</th><th>Size</th></tr></thead><tbody>`+r.list.map(x=>`<tr><td>${esc(x.meta.order)}</td><td>${esc(x.id)}</td><td>${esc(x.meta.title)}</td><td>${Math.round(x.html.length/1024)} KB</td></tr>`).join("")+"</tbody></table>";
+  show(h,"ok");$("dl").disabled=false}
+ catch(err){show("<b>Could not build.</b> "+esc(err.message),"err")}});
+$("dl").addEventListener("click",()=>{if(!result)return;const u=URL.createObjectURL(new Blob([result],{type:"text/html;charset=utf-8"})),a=document.createElement("a");a.href=u;a.download="form-hub.html";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)});
+</script>
+</body>
+</html>

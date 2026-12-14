@@ -1,0 +1,11 @@
+{
+  "title": "Document tracking log",
+  "group": 1,
+  "description": "Log documents received and released, then export CSV or PDF. RIDD–MIS.",
+  "icon": "log",
+  "order": 100,
+  "keywords": {
+    "pattern": "document|tracking|docu|receive|release",
+    "flags": ""
+  }
+}
