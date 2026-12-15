@@ -44,7 +44,7 @@ main.wrap{padding:48px 20px 56px}
 .grid>*{grid-column:span 6}
 .grid>.c3{grid-column:span 3}.grid>.c4{grid-column:span 4}.grid>.c6{grid-column:span 6}.grid>.c8{grid-column:span 8}
 .lbl2{font-weight:600;font-size:.98rem;margin-bottom:-6px}
-input[data-upper],input[data-upper]::placeholder{text-transform:uppercase}
+body:not(.lc) input[data-upper],body:not(.lc) input[data-upper]::placeholder{text-transform:uppercase}.ucs{display:flex;align-items:center;gap:8px;font-size:13px;color:#fff;margin-left:auto;cursor:pointer}.ucs input{width:18px;height:18px;margin:0;accent-color:#fff}
 input.combo{padding-right:40px;background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23283a94' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>") no-repeat right 14px center}
 input.combo::-webkit-calendar-picker-indicator{opacity:0;position:absolute;right:0;width:40px}
 input.combo{position:relative}
@@ -203,7 +203,7 @@ header.fh-head{background:color-mix(in srgb,var(--fh-surf) 82%,transparent)!impo
 @media (prefers-reduced-motion:reduce){:root[data-hub] *{transition:none!important}}
 </style><style id="fh-extra2">.fh-in{max-width:860px;padding-left:20px;padding-right:20px}.card{border-top:0!important;border:1px solid var(--line)!important;box-shadow:var(--fh-shadow)!important}</style></head>
 <body>
-<header class="fh-head"><div class="fh-in"><div class="fh-logo" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg></div><h1 class="fh-title">Expert Engagement Survey Form</h1><div class="fh-act"><button type="button" class="fh-theme" id="fhTheme" aria-label="Switch to dark theme" title="Switch to dark theme"></button></div></div></header>
+<header class="fh-head"><div class="fh-in"><div class="fh-logo" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg></div><h1 class="fh-title">Expert Engagement Survey Form</h1><div class="fh-act"><button type="button" class="fh-theme" id="fhTheme" aria-label="Switch to dark theme" title="Switch to dark theme"></button></div></div><label class="ucs"><input type="checkbox" id="ucToggle" checked> <span>ALL CAPS names</span></label></header>
 
 <main class="wrap">
   <div class="progress" aria-label="Progress">
@@ -272,7 +272,8 @@ try { Object.assign(data, JSON.parse(localStorage.getItem(KEY) || '{}')); } catc
 if (!data.date_end) data.date_end = data.date;
 function fullName(){
   const mi = (data.mi||'').replace(/\./g,'').trim();
-  return [data.title, data.firstname, mi ? mi + '.' : '', data.surname, data.suffix].map(x => (x||'').trim()).filter(Boolean).join(' ').toUpperCase();
+  const _r = [data.title, data.firstname, mi ? mi + '.' : '', data.surname, data.suffix].map(x => (x||'').trim()).filter(Boolean).join(' ');
+  return document.body.classList.contains('lc') ? _r : _r.toUpperCase();
 }
 data.expert = fullName();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} };
@@ -345,7 +346,7 @@ app.addEventListener('input', e => {
     if (sp) sp.style.display = t.value === 'Yes, with modifications' ? 'block' : 'none';
     t.closest('fieldset')?.querySelector('.err')?.style.setProperty('display','none');
   } else if (t.id) {
-    if (t.dataset.upper !== undefined) { const p = t.selectionStart; t.value = t.value.toUpperCase(); try { t.setSelectionRange(p, p); } catch (e) {} }
+    if (t.dataset.upper !== undefined && !document.body.classList.contains('lc')) { const p = t.selectionStart; t.value = t.value.toUpperCase(); try { t.setSelectionRange(p, p); } catch (e) {} }
     data[t.id] = t.value;
     if (t.dataset.upper !== undefined) data.expert = fullName();
     if (t.id === 'date' || t.id === 'date_end') syncDates(t.id); t.classList.remove('invalid'); (t.closest('.q')||t.parentElement).querySelector('.err')?.style.setProperty('display','none'); }
@@ -523,5 +524,5 @@ render();
 function cur(){return d.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}
 function lab(){var l=cur()==='dark'?'Switch to light theme':'Switch to dark theme';b.setAttribute('aria-label',l);b.title=l}
 b.addEventListener('click',function(){var t=cur()==='dark'?'light':'dark';d.setAttribute('data-theme',t);d.style.colorScheme=t;try{localStorage.setItem('formhub-theme',t)}catch(e){}lab()});
-lab();new MutationObserver(lab).observe(d,{attributes:true,attributeFilter:["data-theme"]})})();</script></body>
+lab();new MutationObserver(lab).observe(d,{attributes:true,attributeFilter:["data-theme"]})})();</script><script>(function(){var b=document.body,k='expert-uc',c=document.getElementById('ucToggle');try{if(localStorage.getItem(k)==='0')b.classList.add('lc')}catch(e){}c.checked=!b.classList.contains('lc');c.onchange=function(){b.classList.toggle('lc',!c.checked);try{localStorage.setItem(k,c.checked?'1':'0')}catch(e){}if(c.checked)document.querySelectorAll('input[data-upper]').forEach(function(i){i.value=i.value.toUpperCase();i.dispatchEvent(new Event('input',{bubbles:true}))})}})()</script></body>
 </html>

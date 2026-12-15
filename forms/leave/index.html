@@ -54,7 +54,7 @@ details summary{cursor:pointer;font-weight:500;list-style:none}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:12px 16px;border-radius:4px;font-size:14px;display:none;z-index:9;max-width:90%;box-shadow:var(--sh)}
 @media(max-width:1100px){.hd,.wrap{width:94%}}
 @media(max-width:900px){.wrap{grid-template-columns:1fr}.side{position:static;max-height:none}header small{display:none}.btn span.l{display:none}.btn{padding:0 12px}}
-</style>
+label.ucs{display:flex!important;align-items:center;gap:8px;margin:-4px 0 12px!important;font-size:14px!important;font-weight:400!important;color:var(--mu);cursor:pointer}label.ucs input{width:18px!important;height:18px!important;min-height:0!important;margin:0!important;padding:0!important}</style></style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"><style id="fh-std">
 :root{--fh-bg:#f8f9fa;--fh-surf:#fff;--fh-bd:#dadce0;--fh-tx:#202124;--fh-mu:#5f6368;--fh-pr:#1a73e8;--fh-tint:#e8f0fe;--fh-on:#fff;--fh-moon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z'/%3E%3C/svg%3E");--fh-sun:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'/%3E%3C/svg%3E")}
 :root[data-theme="dark"]{--fh-bg:#202124;--fh-surf:#292a2d;--fh-bd:#3c4043;--fh-tx:#e8eaed;--fh-mu:#9aa0a6;--fh-pr:#8ab4f8;--fh-tint:#394457;--fh-on:#202124}
@@ -152,6 +152,7 @@ header.fh-head{background:color-mix(in srgb,var(--fh-surf) 82%,transparent)!impo
 <div class="wrap">
 <form id="f" novalidate>
  <section class="card"><h2>Applicant information</h2>
+  <label class="ucs"><input type="checkbox" id="ucToggle" checked> <span>Capitalize names automatically (ALL CAPS)</span></label>
   <div class="g">
    <label class="f">Office / Department<input type="text" id="office" data-uc required autocomplete="organization" placeholder="e.g. RIDD-MIS"><i class="er"></i></label>
    <label class="f">Last name<input type="text" id="last" data-uc required autocomplete="family-name"><i class="er"></i></label>
@@ -218,7 +219,8 @@ let st=null;try{st=localStorage.getItem("th")}catch(e){}
 theme(st||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"));
 $("theme").onclick=()=>theme(root.dataset.theme==="dark"?"light":"dark");
 const d0=new Date();$("filed").value=d0.getFullYear()+"-"+String(d0.getMonth()+1).padStart(2,"0")+"-"+String(d0.getDate()).padStart(2,"0");
-function sigName(){const f=v("first"),l=v("last"),m=v("middle");return[f,m?m[0].toUpperCase()+".":"",l].filter(Boolean).join(" ").toUpperCase()}
+let UC=true;try{if(localStorage.getItem("leave-uc")==="0")UC=false}catch(e){}
+function sigName(){const f=v("first"),l=v("last"),m=v("middle"),r=[f,m?m[0].toUpperCase()+".":"",l].filter(Boolean).join(" ");return UC?r.toUpperCase():r}
 function fmt(s){if(!s)return"";const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}
 function dates(){const a=v("from"),b=v("to");return a&&b?(a===b?fmt(a):fmt(a)+" – "+fmt(b)):fmt(a||b)}
 function sync(){const on=(id,ok)=>{$(id).disabled=!ok};on("g-loc",type===0||type===5);on("g-sick",type===2);on("g-wom",type===10);on("g-study",type===7);schedule()}
@@ -230,7 +232,7 @@ function fmtNum(el,fin){const raw=el.value,p=el.selectionStart??raw.length,keep=
  if(!fin){let n=0,k=0;while(k<out.length&&n<keep){if(/\d/.test(out[k]))n++;k++}try{el.setSelectionRange(k,k)}catch(_){}}}
 document.addEventListener("focusout",e=>{if(e.target.dataset&&e.target.dataset.num!==undefined){fmtNum(e.target,true);schedule()}});
 document.addEventListener("input",e=>{const el=e.target,ds=el.dataset||{};
- if(ds.uc!==undefined){const p=el.selectionStart;el.value=el.value.toUpperCase();try{el.setSelectionRange(p,p)}catch(_){}}
+ if(ds.uc!==undefined&&UC){const p=el.selectionStart;el.value=el.value.toUpperCase();try{el.setSelectionRange(p,p)}catch(_){}}
  if(ds.num!==undefined)fmtNum(el);
  if(el.classList.contains("bad")&&el.value.trim()){el.classList.remove("bad");const lb=el.closest("label"),er=lb&&lb.querySelector(".er");if(er)er.textContent=""}
  if(e.target.name==="type"){type=+e.target.value;$("typeErr").textContent=""}
@@ -337,6 +339,7 @@ let ct;$("clr").onclick=()=>{const b=$("clr"),lb=b.querySelector("span");
  document.querySelectorAll("#f input[type=radio]").forEach(e=>e.checked=e.name==="comm"&&e.value==="no");
  document.querySelectorAll("#f .er").forEach(e=>e.textContent="");
  $("filed").value=today();type=-1;sync();save();toast("Form cleared. Executive Director and Division Chief were kept.")};
+$("ucToggle").checked=UC;$("ucToggle").onchange=e=>{UC=e.target.checked;try{localStorage.setItem("leave-uc",UC?"1":"0")}catch(_){}if(UC){document.querySelectorAll("#f [data-uc]").forEach(i=>{i.value=i.value.toUpperCase()});try{save()}catch(_){}}schedule()};
 $("f").addEventListener("submit",e=>e.preventDefault());sync();
 (function(t){let z=1;function s(v){z=Math.min(2.4,Math.max(1,v));document.getElementById(t).style.width=Math.round(z*100)+"%";document.getElementById("zl").textContent=Math.round(z*100)+"%"}document.getElementById("zi").onclick=()=>s(z+.25);document.getElementById("zo").onclick=()=>s(z-.25)})("paper");
 </script>
